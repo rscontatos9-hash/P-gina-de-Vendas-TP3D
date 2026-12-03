@@ -1,172 +1,1218 @@
+
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR" class="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tática Pro 3D</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AudioExtract Studio — Extrator de Áudio de Vídeo para MP3</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Biblioteca LAMEJS para codificação real de MP3 no navegador -->
+    <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        studio: {
+                            950: '#09090b',
+                            900: '#121216',
+                            850: '#18181f',
+                            800: '#20202a',
+                            700: '#2e2e3d',
+                            accent: '#6366f1',
+                            accentHover: '#4f46e5',
+                            cyan: '#06b6d4',
+                            emerald: '#10b981'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos customizados para barra de rolagem e player */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2e2e3d;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4f46e5;
+        }
+        
+        .glass-panel {
+            background: rgba(24, 24, 31, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
 
-<style>
-body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: #0f172a;
-    color: #fff;
-}
+        .dropzone-active {
+            border-color: #6366f1 !important;
+            background: rgba(99, 102, 241, 0.12) !important;
+            transform: scale(1.01);
+        }
 
-header {
-    background: linear-gradient(90deg, #16a34a, #2563eb, #dc2626);
-    padding: 30px;
-    text-align: center;
-}
-
-h1 {
-    margin: 0;
-    font-size: 32px;
-}
-
-.container {
-    padding: 20px;
-    max-width: 900px;
-    margin: auto;
-}
-
-.card {
-    background: #1e293b;
-    padding: 20px;
-    border-radius: 10px;
-    margin-bottom: 20px;
-}
-
-h2 {
-    color: #22c55e;
-}
-
-.btn {
-    display: block;
-    text-align: center;
-    background: #22c55e;
-    color: #000;
-    padding: 15px;
-    border-radius: 10px;
-    text-decoration: none;
-    font-weight: bold;
-    font-size: 18px;
-    margin-top: 20px;
-}
-
-.btn:hover {
-    background: #16a34a;
-}
-
-.highlight {
-    color: #facc15;
-    font-weight: bold;
-}
-
-footer {
-    text-align: center;
-    padding: 20px;
-    font-size: 14px;
-    color: #94a3b8;
-}
-</style>
-
+        /* Estilização customizada do slider de áudio */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 999px;
+            background: #2e2e3d;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #6366f1;
+            margin-top: -5px;
+            box-shadow: 0 0 10px rgba(99, 102, 241, 0.6);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            background: #818cf8;
+        }
+    </style>
 </head>
+<body class="bg-studio-950 text-zinc-100 min-h-screen flex flex-col font-sans antialiased selection:bg-indigo-500 selection:text-white">
 
-<body>
+    <!-- Fundo decorativo com gradientes sutis de estúdio -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/15 rounded-full blur-3xl"></div>
+        <div class="absolute top-1/3 -right-40 w-96 h-96 bg-cyan-600/10 rounded-full blur-3xl"></div>
+        <div class="absolute -bottom-40 left-1/3 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl"></div>
+    </div>
 
-<header>
-    <h1>Tática Pro 3D ⚽</h1>
-    <p>Transforme sua forma de montar times e ganhar jogos</p>
-</header>
+    <!-- Cabeçalho -->
+    <header class="relative z-10 border-b border-white/5 bg-studio-950/80 backdrop-blur-md sticky top-0">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <!-- Ícone SVG Onda Sonora -->
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                        AudioExtract <span class="text-xs font-mono uppercase px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Studio MP3</span>
+                    </h1>
+                    <p class="text-xs text-zinc-400 hidden sm:block">Extração de áudio 100% local e privada no seu navegador</p>
+                </div>
+            </div>
 
-<div class="container">
+            <div class="flex items-center gap-2 text-xs text-zinc-400 bg-studio-850 px-3 py-1.5 rounded-full border border-white/5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Processamento Offline / Privado</span>
+            </div>
+        </div>
+    </header>
 
-<div class="card">
-    <h2>🔥 O que é o Tática Pro 3D?</h2>
-    <p>
-        O <span class="highlight">Tática Pro 3D</span> é um aplicativo inovador que permite você 
-        montar táticas de futebol de forma visual, profissional e estratégica.
-    </p>
-    <p>
-        Ideal para técnicos, jogadores de várzea, amadores e apaixonados por futebol que querem
-        <span class="highlight">ganhar mais partidas com inteligência</span>.
-    </p>
-</div>
+    <!-- Conteúdo Principal -->
+    <main class="relative z-10 flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col justify-center">
+        
+        <!-- Título Introdutório -->
+        <div class="text-center mb-8">
+            <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-white mb-3">
+                Extraia o áudio de qualquer vídeo em <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">MP3</span>
+            </h2>
+            <p class="text-zinc-400 text-sm sm:text-base max-w-2xl mx-auto">
+                Compatível com MP4, MKV, AVI, MOV, WebM, FLV, WMV e mais. Seus arquivos nunca saem do seu dispositivo — conversão rápida e segura direto no navegador.
+            </p>
+        </div>
 
-<div class="card">
-    <h2>⚙️ Como funciona?</h2>
-    <p>Veja como é simples usar:</p>
+        <!-- Container Principal do App -->
+        <div class="glass-panel rounded-3xl p-5 sm:p-8 shadow-2xl transition-all duration-300">
 
-    <ul>
-        <li>✅ Escolha a formação do time</li>
-        <li>✅ Posicione os jogadores no campo em 3D</li>
-        <li>✅ Defina estratégias ofensivas e defensivas</li>
-        <li>✅ Ajuste movimentações táticas</li>
-        <li>✅ Crie jogadas inteligentes</li>
-        <li>✅ Visualize tudo de forma clara e profissional</li>
-    </ul>
+            <!-- ETAPA 1: ÁREA DE UPLOAD (DRAG & DROP) -->
+            <div id="upload-section" class="transition-all duration-300">
+                <div id="dropzone" class="border-2 border-dashed border-zinc-700 hover:border-indigo-500/70 rounded-2xl p-8 sm:p-12 text-center cursor-pointer transition-all duration-200 bg-studio-900/50 group">
+                    <input type="file" id="file-input" class="hidden" accept="video/*,.mkv,.avi,.mov,.flv,.wmv,.webm,.mp4,.m4v,.3gp,.ts,.mts,.ogv">
+                    
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-5 rounded-2xl bg-studio-800 group-hover:bg-indigo-500/20 border border-white/5 group-hover:border-indigo-500/40 flex items-center justify-center transition-all duration-300 shadow-inner">
+                        <svg class="w-8 h-8 sm:w-10 sm:h-10 text-indigo-400 group-hover:scale-110 transition-transform duration-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                    </div>
 
-    <p>
-        Em poucos minutos você terá uma tática pronta para aplicar no jogo real.
-    </p>
-</div>
+                    <h3 class="text-lg sm:text-xl font-semibold text-white mb-2">
+                        Arraste e solte seu vídeo aqui
+                    </h3>
+                    <p class="text-sm text-zinc-400 mb-6">
+                        ou clique para procurar nos arquivos do seu dispositivo
+                    </p>
 
-<div class="card">
-    <h2>🎯 Benefícios do App</h2>
+                    <button type="button" id="select-file-btn" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                        Selecionar Arquivo de Vídeo
+                    </button>
 
-    <ul>
-        <li>✔️ Aumenta suas chances de vitória</li>
-        <li>✔️ Facilita a montagem de times equilibrados</li>
-        <li>✔️ Visual moderno e fácil de usar</li>
-        <li>✔️ Ideal para futebol de campo e várzea</li>
-        <li>✔️ Estratégias profissionais na palma da mão</li>
-    </ul>
-</div>
+                    <div class="mt-6 flex flex-wrap items-center justify-center gap-2 text-xs text-zinc-500 font-mono">
+                        <span class="px-2 py-1 rounded bg-studio-850 border border-white/5">MP4</span>
+                        <span class="px-2 py-1 rounded bg-studio-850 border border-white/5">MKV</span>
+                        <span class="px-2 py-1 rounded bg-studio-850 border border-white/5">AVI</span>
+                        <span class="px-2 py-1 rounded bg-studio-850 border border-white/5">MOV</span>
+                        <span class="px-2 py-1 rounded bg-studio-850 border border-white/5">WEBM</span>
+                        <span class="px-2 py-1 rounded bg-studio-850 border border-white/5">FLV / WMV</span>
+                    </div>
+                </div>
+            </div>
 
-<div class="card">
-    <h2>💡 Para quem é?</h2>
+            <!-- ETAPA 2: CONFIGURAÇÃO E METADADOS DO VÍDEO -->
+            <div id="config-section" class="hidden space-y-6">
+                <!-- Card com informações do vídeo -->
+                <div class="bg-studio-900/90 border border-white/10 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-4 min-w-0 w-full sm:w-auto">
+                        <div class="w-12 h-12 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center shrink-0">
+                            <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/>
+                            </svg>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h4 id="video-filename" class="font-semibold text-white truncate text-sm sm:text-base" title="">video_exemplo.mp4</h4>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-400 mt-1 font-mono">
+                                <span id="video-size" class="bg-studio-800 px-2 py-0.5 rounded">0 MB</span>
+                                <span id="video-format" class="bg-studio-800 px-2 py-0.5 rounded uppercase">MP4</span>
+                                <span id="video-duration" class="bg-studio-800 px-2 py-0.5 rounded">--:--</span>
+                                <span id="video-resolution" class="bg-studio-800 px-2 py-0.5 rounded hidden">1920x1080</span>
+                            </div>
+                        </div>
+                    </div>
 
-    <ul>
-        <li>👨‍🏫 Técnicos de futebol</li>
-        <li>⚽ Jogadores amadores</li>
-        <li>🏆 Times de várzea</li>
-        <li>📊 Pessoas que querem entender mais de tática</li>
-    </ul>
-</div>
+                    <button type="button" id="change-file-btn" class="text-xs font-medium text-zinc-400 hover:text-white bg-studio-800 hover:bg-studio-700 px-3 py-2 rounded-lg border border-white/5 transition-colors shrink-0 self-end sm:self-center">
+                        Trocar vídeo
+                    </button>
+                </div>
 
-<div class="card">
-    <h2>🚀 Por que escolher o Tática Pro 3D?</h2>
-    <p>
-        Diferente de outros aplicativos, o <span class="highlight">Tática Pro 3D</span> 
-        foi criado pensando na realidade do futebol brasileiro.
-    </p>
+                <!-- Controles de Qualidade do MP3 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Seletor de Bitrate -->
+                    <div class="bg-studio-900/70 border border-white/5 rounded-2xl p-4">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">
+                            Qualidade do Áudio (Bitrate MP3)
+                        </label>
+                        <div class="grid grid-cols-3 gap-2" id="bitrate-selector">
+                            <button type="button" data-bitrate="128" class="bitrate-btn py-2.5 px-2 rounded-xl border text-center transition-all border-zinc-700 bg-studio-850 text-zinc-300 hover:border-zinc-500">
+                                <div class="font-bold text-sm">128 kbps</div>
+                                <div class="text-[10px] text-zinc-400">Padrão</div>
+                            </button>
+                            <button type="button" data-bitrate="192" class="bitrate-btn active py-2.5 px-2 rounded-xl border text-center transition-all border-indigo-500 bg-indigo-500/20 text-white shadow-sm">
+                                <div class="font-bold text-sm">192 kbps</div>
+                                <div class="text-[10px] text-indigo-300">Alta</div>
+                            </button>
+                            <button type="button" data-bitrate="320" class="bitrate-btn py-2.5 px-2 rounded-xl border text-center transition-all border-zinc-700 bg-studio-850 text-zinc-300 hover:border-zinc-500">
+                                <div class="font-bold text-sm">320 kbps</div>
+                                <div class="text-[10px] text-zinc-400">Máxima</div>
+                            </button>
+                        </div>
+                    </div>
 
-    <p>
-        Aqui você não precisa ser profissional — o app te ajuda a pensar como um.
-    </p>
-</div>
+                    <!-- Seletor de Canais -->
+                    <div class="bg-studio-900/70 border border-white/5 rounded-2xl p-4">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">
+                            Canais de Áudio
+                        </label>
+                        <div class="grid grid-cols-2 gap-2" id="channels-selector">
+                            <button type="button" data-channels="2" class="channel-btn active py-2.5 px-3 rounded-xl border text-center transition-all border-indigo-500 bg-indigo-500/20 text-white shadow-sm">
+                                <div class="font-bold text-sm">Estéreo (2.0)</div>
+                                <div class="text-[10px] text-indigo-300">Som original completo</div>
+                            </button>
+                            <button type="button" data-channels="1" class="channel-btn py-2.5 px-3 rounded-xl border text-center transition-all border-zinc-700 bg-studio-850 text-zinc-300 hover:border-zinc-500">
+                                <div class="font-bold text-sm">Mono (1.0)</div>
+                                <div class="text-[10px] text-zinc-400">Menor tamanho (Voz)</div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
 
-<div class="card">
-    <h2>💰 Oferta Especial</h2>
-    <p>
-        Tenha acesso completo ao aplicativo por um preço acessível.
-    </p>
+                <!-- Botão Principal de Extração -->
+                <div class="pt-2">
+                    <button type="button" id="extract-btn" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 active:scale-[0.99] text-white font-bold text-base sm:text-lg shadow-xl shadow-indigo-600/25 flex items-center justify-center gap-3 transition-all">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+                        </svg>
+                        Extrair Áudio e Converter para MP3
+                    </button>
+                </div>
+            </div>
 
-    <p class="highlight">
-        Acesso imediato após a compra!
-    </p>
+            <!-- ETAPA 3: PROGRESSO DA CONVERSÃO -->
+            <div id="progress-section" class="hidden py-8 space-y-6">
+                <div class="text-center space-y-2">
+                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 mb-2">
+                        <svg class="w-7 h-7 text-indigo-400 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </div>
+                    <h3 id="progress-status" class="text-lg sm:text-xl font-bold text-white">Lendo arquivo de vídeo...</h3>
+                    <p id="progress-substatus" class="text-xs sm:text-sm text-zinc-400">Preparando fluxo de áudio de alta precisão</p>
+                </div>
 
-    <a href="https://pay.kiwify.com.br/l9njhYU" class="btn">
-        🔥 Adquira Agora
-    </a>
-</div>
+                <!-- Barra de Progresso -->
+                <div class="max-w-xl mx-auto space-y-2">
+                    <div class="flex justify-between text-xs font-mono text-zinc-400">
+                        <span id="progress-step-label">Etapa 1/3</span>
+                        <span id="progress-percent" class="text-indigo-400 font-bold">0%</span>
+                    </div>
+                    <div class="w-full h-3.5 bg-studio-800 rounded-full overflow-hidden p-0.5 border border-white/5">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-cyan-400 rounded-full transition-all duration-200" style="width: 0%"></div>
+                    </div>
+                </div>
 
-</div>
+                <!-- Botão cancelar caso seja fallback em tempo real -->
+                <div id="cancel-fallback-wrapper" class="hidden text-center pt-2">
+                    <button type="button" id="cancel-btn" class="text-xs text-zinc-400 hover:text-rose-400 underline transition-colors">
+                        Cancelar extração
+                    </button>
+                </div>
+            </div>
 
-<footer>
-    © 2026 Tática Pro 3D - Todos os direitos reservados
-</footer>
+            <!-- ETAPA 4: RESULTADO, WAVEFORM, PLAYER E DOWNLOAD -->
+            <div id="result-section" class="hidden space-y-6">
+                <!-- Banner de Sucesso -->
+                <div class="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-emerald-300 text-sm sm:text-base">Áudio extraído com sucesso!</h3>
+                            <p id="result-meta" class="text-xs text-emerald-200/70 font-mono">MP3 • 192 kbps • Estéreo • 3.4 MB</p>
+                        </div>
+                    </div>
+                    <span class="hidden sm:inline-block text-xs font-mono uppercase px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                        Pronto para baixar
+                    </span>
+                </div>
 
+                <!-- Estúdio de Visualização (Waveform + Player Customizado) -->
+                <div class="bg-studio-900 border border-white/10 rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                            Forma de Onda (Waveform)
+                        </span>
+                        <span id="mp3-output-name" class="text-xs font-mono text-zinc-300 truncate max-w-[200px] sm:max-w-xs">audio.mp3</span>
+                    </div>
+
+                    <!-- Canvas da Forma de Onda -->
+                    <div class="relative w-full h-28 bg-studio-950 rounded-xl border border-white/5 overflow-hidden cursor-pointer" id="waveform-container">
+                        <canvas id="waveform-canvas" class="w-full h-full block"></canvas>
+                    </div>
+
+                    <!-- Controles do Player Integrado -->
+                    <div class="flex items-center gap-3 sm:gap-4 pt-1">
+                        <button type="button" id="play-pause-btn" class="w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 transition-all shrink-0">
+                            <!-- Ícone Play -->
+                            <svg id="icon-play" class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                            <!-- Ícone Pause -->
+                            <svg id="icon-pause" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+                            </svg>
+                        </button>
+
+                        <div class="flex-1 space-y-1.5">
+                            <input type="range" id="seek-slider" min="0" max="100" value="0" step="0.1" class="w-full">
+                            <div class="flex justify-between text-xs font-mono text-zinc-400">
+                                <span id="current-time">00:00</span>
+                                <span id="total-time">00:00</span>
+                            </div>
+                        </div>
+
+                        <!-- Controle de Volume -->
+                        <div class="hidden sm:flex items-center gap-2 w-28">
+                            <button type="button" id="mute-btn" class="text-zinc-400 hover:text-white">
+                                <svg id="icon-vol-high" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                                </svg>
+                                <svg id="icon-vol-mute" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                                </svg>
+                            </button>
+                            <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="1" class="w-full">
+                        </div>
+                    </div>
+                    <!-- Elemento de áudio oculto para reprodução -->
+                    <audio id="audio-player" class="hidden"></audio>
+                </div>
+
+                <!-- Botões de Ação Final -->
+                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                    <a id="download-btn" href="#" download="audio.mp3" class="flex-1 py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-[0.99] text-zinc-950 font-extrabold text-base sm:text-lg shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-3 transition-all cursor-pointer">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                        </svg>
+                        <span>Baixar MP3 (<span id="download-size-label">0 MB</span>)</span>
+                    </a>
+
+                    <button type="button" id="reset-btn" class="py-4 px-6 rounded-2xl bg-studio-800 hover:bg-studio-700 text-zinc-200 font-semibold text-sm sm:text-base border border-white/10 flex items-center justify-center gap-2 transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        Converter Outro Vídeo
+                    </button>
+                </div>
+            </div>
+
+            <!-- CAIXA DE MENSAGEM / ERRO AMIGÁVEL -->
+            <div id="error-box" class="hidden mt-6 bg-rose-500/10 border border-rose-500/30 rounded-2xl p-5 flex items-start gap-4">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/20 flex items-center justify-center text-rose-400 shrink-0 mt-0.5">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+                <div class="flex-1">
+                    <h4 id="error-title" class="font-bold text-rose-300 text-sm sm:text-base">Não foi possível extrair o áudio</h4>
+                    <p id="error-message" class="text-xs sm:text-sm text-rose-200/80 mt-1 leading-relaxed">
+                        Ocorreu um problema ao processar este arquivo.
+                    </p>
+                    <button type="button" id="error-retry-btn" class="mt-3 text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/30 transition-colors">
+                        Tentar outro arquivo
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Cards de Recursos / Benefícios -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 text-center sm:text-left">
+            <div class="bg-studio-900/40 border border-white/5 rounded-2xl p-4">
+                <div class="text-indigo-400 font-bold text-sm mb-1 flex items-center justify-center sm:justify-start gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    100% Privado
+                </div>
+                <p class="text-xs text-zinc-400">Nenhum vídeo é enviado para servidores. Todo o processamento ocorre na memória do seu dispositivo.</p>
+            </div>
+            <div class="bg-studio-900/40 border border-white/5 rounded-2xl p-4">
+                <div class="text-cyan-400 font-bold text-sm mb-1 flex items-center justify-center sm:justify-start gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    Motor Duplo Inteligente
+                </div>
+                <p class="text-xs text-zinc-400">Decodificação ultrarrápida via Web Audio API com fallback automático para formatos alternativos.</p>
+            </div>
+            <div class="bg-studio-900/40 border border-white/5 rounded-2xl p-4">
+                <div class="text-emerald-400 font-bold text-sm mb-1 flex items-center justify-center sm:justify-start gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/></svg>
+                    MP3 Real (LAME)
+                </div>
+                <p class="text-xs text-zinc-400">Codificação MP3 autêntica até 320 kbps compatível com qualquer celular, carro ou player.</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Rodapé -->
+    <footer class="relative z-10 border-t border-white/5 py-5 text-center text-xs text-zinc-500">
+        <p>AudioExtract Studio • Processamento Web Audio API + LAME MP3 Encoder</p>
+    </footer>
+
+    <!-- Elemento de vídeo oculto para leitura de metadados e fallback de captura -->
+    <video id="hidden-video" class="hidden" playsinline crossorigin="anonymous"></video>
+
+    <script>
+        /**
+         * AudioExtract Studio - Lógica Completa de Extração e Codificação MP3
+         * Utiliza Web Audio API (decodeAudioData) + lamejs para conversão instantânea,
+         * com fallback via MediaElementAudioSourceNode para formatos exóticos/stream.
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // Referências de Elementos do DOM
+            const dropzone = document.getElementById('dropzone');
+            const fileInput = document.getElementById('file-input');
+            const selectFileBtn = document.getElementById('select-file-btn');
+            const changeFileBtn = document.getElementById('change-file-btn');
+            
+            const uploadSection = document.getElementById('upload-section');
+            const configSection = document.getElementById('config-section');
+            const progressSection = document.getElementById('progress-section');
+            const resultSection = document.getElementById('result-section');
+            const errorBox = document.getElementById('error-box');
+
+            // Metadados do vídeo
+            const videoFilenameEl = document.getElementById('video-filename');
+            const videoSizeEl = document.getElementById('video-size');
+            const videoFormatEl = document.getElementById('video-format');
+            const videoDurationEl = document.getElementById('video-duration');
+            const videoResolutionEl = document.getElementById('video-resolution');
+
+            // Controles de qualidade
+            const bitrateBtns = document.querySelectorAll('.bitrate-btn');
+            const channelBtns = document.querySelectorAll('.channel-btn');
+            const extractBtn = document.getElementById('extract-btn');
+
+            // Progresso
+            const progressStatus = document.getElementById('progress-status');
+            const progressSubstatus = document.getElementById('progress-substatus');
+            const progressStepLabel = document.getElementById('progress-step-label');
+            const progressPercent = document.getElementById('progress-percent');
+            const progressBar = document.getElementById('progress-bar');
+            const cancelFallbackWrapper = document.getElementById('cancel-fallback-wrapper');
+            const cancelBtn = document.getElementById('cancel-btn');
+
+            // Resultado & Player
+            const resultMeta = document.getElementById('result-meta');
+            const mp3OutputName = document.getElementById('mp3-output-name');
+            const waveformContainer = document.getElementById('waveform-container');
+            const waveformCanvas = document.getElementById('waveform-canvas');
+            const audioPlayer = document.getElementById('audio-player');
+            const playPauseBtn = document.getElementById('play-pause-btn');
+            const iconPlay = document.getElementById('icon-play');
+            const iconPause = document.getElementById('icon-pause');
+            const seekSlider = document.getElementById('seek-slider');
+            const currentTimeEl = document.getElementById('current-time');
+            const totalTimeEl = document.getElementById('total-time');
+            const muteBtn = document.getElementById('mute-btn');
+            const iconVolHigh = document.getElementById('icon-vol-high');
+            const iconVolMute = document.getElementById('icon-vol-mute');
+            const volumeSlider = document.getElementById('volume-slider');
+            const downloadBtn = document.getElementById('download-btn');
+            const downloadSizeLabel = document.getElementById('download-size-label');
+            const resetBtn = document.getElementById('reset-btn');
+
+            // Erro
+            const errorTitle = document.getElementById('error-title');
+            const errorMessage = document.getElementById('error-message');
+            const errorRetryBtn = document.getElementById('error-retry-btn');
+
+            const hiddenVideo = document.getElementById('hidden-video');
+
+            // Estado da Aplicação
+            let selectedFile = null;
+            let selectedBitrate = 192;
+            let selectedChannels = 2;
+            let currentMp3Url = null;
+            let waveformPeaks = [];
+            let isFallbackCancelled = false;
+            let activeFallbackCleanup = null;
+
+            // ==========================================
+            // UTILITÁRIOS DE FORMATAÇÃO
+            // ==========================================
+            function formatBytes(bytes) {
+                if (!bytes || bytes === 0) return '0 B';
+                const k = 1024;
+                const sizes = ['B', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+
+            function formatTime(seconds) {
+                if (!isFinite(seconds) || isNaN(seconds) || seconds < 0) return '00:00';
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+
+            function getOutputFilename(originalName) {
+                const lastDot = originalName.lastIndexOf('.');
+                const baseName = lastDot !== -1 ? originalName.substring(0, lastDot) : originalName;
+                return `${baseName}.mp3`;
+            }
+
+            function showSection(sectionName) {
+                uploadSection.classList.add('hidden');
+                configSection.classList.add('hidden');
+                progressSection.classList.add('hidden');
+                resultSection.classList.add('hidden');
+                errorBox.classList.add('hidden');
+
+                if (sectionName === 'upload') uploadSection.classList.remove('hidden');
+                if (sectionName === 'config') configSection.classList.remove('hidden');
+                if (sectionName === 'progress') progressSection.classList.remove('hidden');
+                if (sectionName === 'result') resultSection.classList.remove('hidden');
+            }
+
+            function showError(title, message) {
+                progressSection.classList.add('hidden');
+                errorTitle.textContent = title;
+                errorMessage.textContent = message;
+                errorBox.classList.remove('hidden');
+            }
+
+            function updateProgress(percent, status, substatus, stepLabel) {
+                const clamped = Math.min(100, Math.max(0, Math.round(percent)));
+                progressBar.style.width = `${clamped}%`;
+                progressPercent.textContent = `${clamped}%`;
+                if (status) progressStatus.textContent = status;
+                if (substatus) progressSubstatus.textContent = substatus;
+                if (stepLabel) progressStepLabel.textContent = stepLabel;
+            }
+
+            // ==========================================
+            // SELEÇÃO DE ARQUIVOS E DRAG & DROP
+            // ==========================================
+            selectFileBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                fileInput.click();
+            });
+
+            dropzone.addEventListener('click', () => {
+                fileInput.click();
+            });
+
+            changeFileBtn.addEventListener('click', () => {
+                fileInput.click();
+            });
+
+            dropzone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzone.classList.add('dropzone-active');
+            });
+
+            dropzone.addEventListener('dragleave', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('dropzone-active');
+            });
+
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('dropzone-active');
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    handleFileSelected(e.dataTransfer.files[0]);
+                }
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                    handleFileSelected(e.target.files[0]);
+                }
+            });
+
+            function handleFileSelected(file) {
+                // Limpar estado anterior
+                if (currentMp3Url) {
+                    URL.revokeObjectURL(currentMp3Url);
+                    currentMp3Url = null;
+                }
+                audioPlayer.pause();
+                audioPlayer.src = '';
+
+                selectedFile = file;
+                const ext = file.name.includes('.') ? file.name.split('.').pop().toUpperCase() : 'VÍDEO';
+
+                videoFilenameEl.textContent = file.name;
+                videoFilenameEl.title = file.name;
+                videoSizeEl.textContent = formatBytes(file.size);
+                videoFormatEl.textContent = ext;
+                videoDurationEl.textContent = 'Lendo...';
+                videoResolutionEl.classList.add('hidden');
+
+                // Tentar extrair duração e resolução usando o elemento <video> oculto
+                const tempUrl = URL.createObjectURL(file);
+                hiddenVideo.src = tempUrl;
+                hiddenVideo.preload = 'metadata';
+
+                hiddenVideo.onloadedmetadata = () => {
+                    if (isFinite(hiddenVideo.duration)) {
+                        videoDurationEl.textContent = formatTime(hiddenVideo.duration);
+                    } else {
+                        videoDurationEl.textContent = 'Duração variável';
+                    }
+                    if (hiddenVideo.videoWidth && hiddenVideo.videoHeight) {
+                        videoResolutionEl.textContent = `${hiddenVideo.videoWidth}×${hiddenVideo.videoHeight}`;
+                        videoResolutionEl.classList.remove('hidden');
+                    }
+                    URL.revokeObjectURL(tempUrl);
+                };
+
+                hiddenVideo.onerror = () => {
+                    videoDurationEl.textContent = 'Formato bruto';
+                    URL.revokeObjectURL(tempUrl);
+                };
+
+                showSection('config');
+            }
+
+            // ==========================================
+            // CONTROLES DE BITRATE E CANAIS
+            // ==========================================
+            bitrateBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    bitrateBtns.forEach(b => {
+                        b.classList.remove('active', 'border-indigo-500', 'bg-indigo-500/20', 'text-white', 'shadow-sm');
+                        b.classList.add('border-zinc-700', 'bg-studio-850', 'text-zinc-300');
+                        b.querySelector('div:last-child').classList.replace('text-indigo-300', 'text-zinc-400');
+                    });
+                    btn.classList.add('active', 'border-indigo-500', 'bg-indigo-500/20', 'text-white', 'shadow-sm');
+                    btn.classList.remove('border-zinc-700', 'bg-studio-850', 'text-zinc-300');
+                    btn.querySelector('div:last-child').classList.replace('text-zinc-400', 'text-indigo-300');
+                    selectedBitrate = parseInt(btn.dataset.bitrate, 10);
+                });
+            });
+
+            channelBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    channelBtns.forEach(b => {
+                        b.classList.remove('active', 'border-indigo-500', 'bg-indigo-500/20', 'text-white', 'shadow-sm');
+                        b.classList.add('border-zinc-700', 'bg-studio-850', 'text-zinc-300');
+                        b.querySelector('div:last-child').classList.replace('text-indigo-300', 'text-zinc-400');
+                    });
+                    btn.classList.add('active', 'border-indigo-500', 'bg-indigo-500/20', 'text-white', 'shadow-sm');
+                    btn.classList.remove('border-zinc-700', 'bg-studio-850', 'text-zinc-300');
+                    btn.querySelector('div:last-child').classList.replace('text-zinc-400', 'text-indigo-300');
+                    selectedChannels = parseInt(btn.dataset.channels, 10);
+                });
+            });
+
+            // ==========================================
+            // PROCESSO PRINCIPAL DE EXTRAÇÃO E CODIFICAÇÃO
+            // ==========================================
+            extractBtn.addEventListener('click', async () => {
+                if (!selectedFile) return;
+
+                if (typeof lamejs === 'undefined') {
+                    showError(
+                        'Biblioteca de codificação indisponível',
+                        'Não foi possível carregar o codificador MP3 (lamejs). Verifique sua conexão com a internet e recarregue a página.'
+                    );
+                    return;
+                }
+
+                isFallbackCancelled = false;
+                cancelFallbackWrapper.classList.add('hidden');
+                showSection('progress');
+                updateProgress(5, 'Lendo arquivo de vídeo...', `Carregando ${formatBytes(selectedFile.size)} para a memória`, 'Etapa 1/3');
+
+                try {
+                    // TENTATIVA 1: Leitura direta via ArrayBuffer + AudioContext.decodeAudioData (Ultrarrápido)
+                    const arrayBuffer = await readFileAsArrayBuffer(selectedFile);
+                    updateProgress(25, 'Decodificando faixa de áudio...', 'Extraindo fluxo PCM de alta fidelidade', 'Etapa 2/3');
+
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    const audioCtx = new AudioCtx();
+
+                    let audioBuffer = null;
+                    try {
+                        audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+                    } catch (decodeErr) {
+                        console.warn('decodeAudioData nativo falhou, ativando motor de fallback via elemento de mídia...', decodeErr);
+                    }
+
+                    if (audioBuffer) {
+                        if (audioBuffer.numberOfChannels === 0 || audioBuffer.length === 0) {
+                            await audioCtx.close();
+                            throw new Error('NO_AUDIO_TRACK');
+                        }
+
+                        // Preparar dados PCM e calcular forma de onda
+                        const sampleRate = audioBuffer.sampleRate;
+                        const numChannels = selectedChannels;
+                        
+                        let leftChannel = audioBuffer.getChannelData(0);
+                        let rightChannel = null;
+
+                        if (numChannels === 2) {
+                            rightChannel = audioBuffer.numberOfChannels > 1 
+                                ? audioBuffer.getChannelData(1) 
+                                : leftChannel; // Duplica mono para estéreo se o original for mono
+                        } else if (numChannels === 1 && audioBuffer.numberOfChannels > 1) {
+                            // Downmix Estéreo -> Mono equilibrado
+                            const ch0 = audioBuffer.getChannelData(0);
+                            const ch1 = audioBuffer.getChannelData(1);
+                            const mono = new Float32Array(ch0.length);
+                            for (let i = 0; i < ch0.length; i++) {
+                                mono[i] = (ch0[i] + ch1[i]) * 0.5;
+                            }
+                            leftChannel = mono;
+                        }
+
+                        // Gerar picos para o visualizador de onda
+                        waveformPeaks = computeWaveformPeaks(leftChannel, 120);
+
+                        // Codificar PCM para MP3 usando lamejs de forma assíncrona (não trava a UI)
+                        const mp3Blob = await encodePCMToMP3(leftChannel, rightChannel, sampleRate, numChannels, selectedBitrate);
+                        await audioCtx.close();
+
+                        finalizeConversion(mp3Blob, audioBuffer.duration);
+                    } else {
+                        await audioCtx.close();
+                        // TENTATIVA 2: Fallback via reprodução acelerada do elemento <video>
+                        await extractAudioViaVideoElementFallback(selectedFile);
+                    }
+
+                } catch (err) {
+                    console.error('Erro na extração:', err);
+                    if (err.message === 'CANCELLED') {
+                        showSection('config');
+                        return;
+                    }
+                    if (err.message === 'NO_AUDIO_TRACK') {
+                        showError(
+                            'Nenhuma faixa de áudio encontrada',
+                            'Este arquivo de vídeo parece estar mudo ou não contém uma trilha sonora válida para extração.'
+                        );
+                    } else if (err.message === 'UNSUPPORTED_CODEC') {
+                        showError(
+                            'Formato ou codec não suportado pelo navegador',
+                            'Seu navegador não possui decodificador nativo para o codec de áudio/vídeo interno deste arquivo (ex: áudio AC3/DTS em MKV). Tente converter com um arquivo MP4, WebM ou MOV padrão.'
+                        );
+                    } else {
+                        showError(
+                            'Erro ao processar o vídeo',
+                            'Não foi possível extrair o áudio deste arquivo. Ele pode estar corrompido, protegido por DRM ou usar um codec proprietário incompatível com o navegador.'
+                        );
+                    }
+                }
+            });
+
+            function readFileAsArrayBuffer(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onprogress = (e) => {
+                        if (e.lengthComputable) {
+                            const pct = 5 + (e.loaded / e.total) * 18;
+                            updateProgress(pct, 'Lendo arquivo de vídeo...', `Lendo dados: ${Math.round((e.loaded / e.total) * 100)}%`, 'Etapa 1/3');
+                        }
+                    };
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(new Error('Falha ao ler arquivo do disco.'));
+                    reader.readAsArrayBuffer(file);
+                });
+            }
+
+            /**
+             * Codifica arrays Float32Array (PCM) em MP3 real usando lamejs em blocos assíncronos
+             */
+            function encodePCMToMP3(leftFloat32, rightFloat32, sampleRate, numChannels, kbps) {
+                return new Promise((resolve) => {
+                    const mp3encoder = new lamejs.Mp3Encoder(numChannels, sampleRate, kbps);
+                    const mp3Data = [];
+                    const sampleBlockSize = 1152 * 40; // ~46.080 amostras por fatia para fluidez na UI
+                    const totalSamples = leftFloat32.length;
+                    let offset = 0;
+
+                    function floatTo16BitPCM(float32Arr, start, length) {
+                        const int16 = new Int16Array(length);
+                        for (let i = 0; i < length; i++) {
+                            let s = Math.max(-1, Math.min(1, float32Arr[start + i]));
+                            int16[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+                        }
+                        return int16;
+                    }
+
+                    function processChunk() {
+                        const end = Math.min(offset + sampleBlockSize, totalSamples);
+                        const chunkLen = end - offset;
+
+                        if (chunkLen > 0) {
+                            const leftChunk = floatTo16BitPCM(leftFloat32, offset, chunkLen);
+                            let mp3buf;
+
+                            if (numChannels === 2 && rightFloat32) {
+                                const rightChunk = floatTo16BitPCM(rightFloat32, offset, chunkLen);
+                                mp3buf = mp3encoder.encodeBuffer(leftChunk, rightChunk);
+                            } else {
+                                mp3buf = mp3encoder.encodeBuffer(leftChunk);
+                            }
+
+                            if (mp3buf.length > 0) {
+                                mp3Data.push(mp3buf);
+                            }
+
+                            offset = end;
+                            const encodePct = Math.round((offset / totalSamples) * 100);
+                            const overallPct = 35 + (encodePct * 0.63);
+                            updateProgress(
+                                overallPct,
+                                `Codificando para MP3 (${encodePct}%)...`,
+                                `Aplicando compressão LAME ${kbps} kbps (${numChannels === 2 ? 'Estéreo' : 'Mono'})`,
+                                'Etapa 3/3'
+                            );
+
+                            setTimeout(processChunk, 0);
+                        } else {
+                            const flushBuf = mp3encoder.flush();
+                            if (flushBuf.length > 0) {
+                                mp3Data.push(flushBuf);
+                            }
+                            updateProgress(100, 'Concluído!', 'Arquivo MP3 pronto para reprodução e download', 'Finalizado');
+                            const blob = new Blob(mp3Data, { type: 'audio/mp3' });
+                            resolve(blob);
+                        }
+                    }
+
+                    setTimeout(processChunk, 10);
+                });
+            }
+
+            /**
+             * Fallback robusto: reproduz o vídeo silenciosamente no navegador e captura o fluxo PCM em tempo real/acelerado
+             */
+            function extractAudioViaVideoElementFallback(file) {
+                return new Promise((resolve, reject) => {
+                    cancelFallbackWrapper.classList.remove('hidden');
+                    updateProgress(30, 'Modo de compatibilidade ativado...', 'Capturando faixa de áudio diretamente do reprodutor', 'Etapa 2/3');
+
+                    const videoUrl = URL.createObjectURL(file);
+                    const video = document.createElement('video');
+                    video.src = videoUrl;
+                    video.crossOrigin = 'anonymous';
+                    video.playsInline = true;
+                    video.muted = false; // Precisa não estar mudo no elemento para o Web Audio capturar
+
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    const ctx = new AudioCtx();
+                    const source = ctx.createMediaElementSource(video);
+                    
+                    // Nó de ganho zerado na saída para o usuário não ouvir barulho durante a extração
+                    const silentGain = ctx.createGain();
+                    silentGain.gain.value = 0;
+
+                    const bufferSize = 4096;
+                    const processor = ctx.createScriptProcessor(bufferSize, 2, 2);
+
+                    const leftChunks = [];
+                    const rightChunks = [];
+                    let totalRecordedSamples = 0;
+
+                    processor.onaudioprocess = (e) => {
+                        if (isFallbackCancelled) return;
+                        const inL = e.inputBuffer.getChannelData(0);
+                        const inR = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : inL;
+                        leftChunks.push(new Float32Array(inL));
+                        rightChunks.push(new Float32Array(inR));
+                        totalRecordedSamples += inL.length;
+
+                        if (isFinite(video.duration) && video.duration > 0) {
+                            const ratio = Math.min(1, video.currentTime / video.duration);
+                            const pct = 30 + ratio * 50;
+                            updateProgress(
+                                pct,
+                                `Extraindo áudio (${Math.round(ratio * 100)}%)...`,
+                                `Posição: ${formatTime(video.currentTime)} / ${formatTime(video.duration)}`,
+                                'Etapa 2/3'
+                            );
+                        }
+                    };
+
+                    source.connect(processor);
+                    processor.connect(silentGain);
+                    silentGain.connect(ctx.destination);
+
+                    const cleanup = () => {
+                        try {
+                            video.pause();
+                            processor.disconnect();
+                            source.disconnect();
+                            silentGain.disconnect();
+                            URL.revokeObjectURL(videoUrl);
+                            if (ctx.state !== 'closed') ctx.close();
+                        } catch (e) {}
+                        cancelFallbackWrapper.classList.add('hidden');
+                        activeFallbackCleanup = null;
+                    };
+
+                    activeFallbackCleanup = () => {
+                        isFallbackCancelled = true;
+                        cleanup();
+                        reject(new Error('CANCELLED'));
+                    };
+
+                    video.onerror = () => {
+                        cleanup();
+                        reject(new Error('UNSUPPORTED_CODEC'));
+                    };
+
+                    video.onloadedmetadata = () => {
+                        // Tenta acelerar a reprodução para extrair mais rápido se o navegador suportar
+                        try { video.playbackRate = 4.0; } catch (e) { video.playbackRate = 1.0; }
+                        video.play().catch(() => {
+                            cleanup();
+                            reject(new Error('UNSUPPORTED_CODEC'));
+                        });
+                    };
+
+                    video.onended = async () => {
+                        const sampleRate = ctx.sampleRate;
+                        const duration = video.duration || (totalRecordedSamples / sampleRate);
+                        cleanup();
+
+                        if (totalRecordedSamples === 0) {
+                            reject(new Error('NO_AUDIO_TRACK'));
+                            return;
+                        }
+
+                        // Juntar todos os pedaços gravados
+                        const fullLeft = new Float32Array(totalRecordedSamples);
+                        const fullRight = new Float32Array(totalRecordedSamples);
+                        let pos = 0;
+                        for (let i = 0; i < leftChunks.length; i++) {
+                            fullLeft.set(leftChunks[i], pos);
+                            fullRight.set(rightChunks[i], pos);
+                            pos += leftChunks[i].length;
+                        }
+
+                        let finalLeft = fullLeft;
+                        let finalRight = selectedChannels === 2 ? fullRight : null;
+
+                        if (selectedChannels === 1) {
+                            const mono = new Float32Array(totalRecordedSamples);
+                            for (let i = 0; i < totalRecordedSamples; i++) {
+                                mono[i] = (fullLeft[i] + fullRight[i]) * 0.5;
+                            }
+                            finalLeft = mono;
+                        }
+
+                        waveformPeaks = computeWaveformPeaks(finalLeft, 120);
+                        const mp3Blob = await encodePCMToMP3(finalLeft, finalRight, sampleRate, selectedChannels, selectedBitrate);
+                        finalizeConversion(mp3Blob, duration);
+                        resolve();
+                    };
+                });
+            }
+
+            cancelBtn.addEventListener('click', () => {
+                if (activeFallbackCleanup) {
+                    activeFallbackCleanup();
+                }
+            });
+
+            // ==========================================
+            // FINALIZAÇÃO, WAVEFORM E PLAYER
+            // ==========================================
+            function finalizeConversion(mp3Blob, durationSec) {
+                currentMp3Url = URL.createObjectURL(mp3Blob);
+                const outName = getOutputFilename(selectedFile.name);
+
+                // Configurar botão de download
+                downloadBtn.href = currentMp3Url;
+                downloadBtn.download = outName;
+                downloadSizeLabel.textContent = formatBytes(mp3Blob.size);
+
+                // Metadados do resultado
+                mp3OutputName.textContent = outName;
+                resultMeta.textContent = `MP3 • ${selectedBitrate} kbps • ${selectedChannels === 2 ? 'Estéreo' : 'Mono'} • ${formatBytes(mp3Blob.size)}`;
+
+                // Configurar Player de Áudio
+                audioPlayer.src = currentMp3Url;
+                audioPlayer.load();
+                seekSlider.value = 0;
+                currentTimeEl.textContent = '00:00';
+                totalTimeEl.textContent = formatTime(durationSec);
+                updatePlayPauseIcons(false);
+
+                showSection('result');
+                
+                // Desenhar forma de onda após exibir a seção para garantir largura correta do canvas
+                requestAnimationFrame(() => drawWaveform(0));
+            }
+
+            function computeWaveformPeaks(channelData, numBars) {
+                const peaks = [];
+                const step = Math.max(1, Math.floor(channelData.length / numBars));
+                let maxPeak = 0.01;
+
+                for (let i = 0; i < numBars; i++) {
+                    const start = i * step;
+                    const end = Math.min(start + step, channelData.length);
+                    let sum = 0;
+                    for (let j = start; j < end; j += 4) {
+                        const val = Math.abs(channelData[j]);
+                        if (val > sum) sum = val;
+                    }
+                    peaks.push(sum);
+                    if (sum > maxPeak) maxPeak = sum;
+                }
+
+                // Normalizar entre 0.12 e 1.0 para visualização estética
+                return peaks.map(p => Math.max(0.12, p / maxPeak));
+            }
+
+            function drawWaveform(progressRatio) {
+                if (!waveformCanvas || waveformPeaks.length === 0) return;
+                const dpr = window.devicePixelRatio || 1;
+                const rect = waveformContainer.getBoundingClientRect();
+                waveformCanvas.width = rect.width * dpr;
+                waveformCanvas.height = rect.height * dpr;
+
+                const ctx = waveformCanvas.getContext('2d');
+                ctx.scale(dpr, dpr);
+
+                const width = rect.width;
+                const height = rect.height;
+                ctx.clearRect(0, 0, width, height);
+
+                const totalBars = waveformPeaks.length;
+                const gap = 3;
+                const barWidth = Math.max(2, (width - (totalBars - 1) * gap) / totalBars);
+                const centerY = height / 2;
+
+                for (let i = 0; i < totalBars; i++) {
+                    const x = i * (barWidth + gap);
+                    const barHeight = waveformPeaks[i] * (height * 0.78);
+                    const barProgress = i / totalBars;
+
+                    if (barProgress <= progressRatio) {
+                        // Parte já reproduzida (Gradiente Índigo -> Ciano)
+                        const grad = ctx.createLinearGradient(0, centerY - barHeight / 2, 0, centerY + barHeight / 2);
+                        grad.addColorStop(0, '#818cf8');
+                        grad.addColorStop(1, '#22d3ee');
+                        ctx.fillStyle = grad;
+                    } else {
+                        // Parte restante
+                        ctx.fillStyle = 'rgba(113, 113, 122, 0.35)';
+                    }
+
+                    // Desenhar barra arredondada simétrica
+                    const radius = Math.min(barWidth / 2, 3);
+                    drawRoundedRect(ctx, x, centerY - barHeight / 2, barWidth, barHeight, radius);
+                }
+            }
+
+            function drawRoundedRect(ctx, x, y, w, h, r) {
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.arcTo(x + w, y, x + w, y + h, r);
+                ctx.arcTo(x + w, y + h, x, y + h, r);
+                ctx.arcTo(x, y + h, x, y, r);
+                ctx.arcTo(x, y, x + w, y, r);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Redesenhar waveform ao redimensionar janela
+            window.addEventListener('resize', () => {
+                if (!resultSection.classList.contains('hidden')) {
+                    const ratio = audioPlayer.duration ? (audioPlayer.currentTime / audioPlayer.duration) : 0;
+                    drawWaveform(ratio);
+                }
+            });
+
+            // Clique direto na forma de onda para pular para o trecho
+            waveformContainer.addEventListener('click', (e) => {
+                if (!audioPlayer.duration) return;
+                const rect = waveformContainer.getBoundingClientRect();
+                const clickX = e.clientX - rect.left;
+                const ratio = Math.max(0, Math.min(1, clickX / rect.width));
+                audioPlayer.currentTime = ratio * audioPlayer.duration;
+                drawWaveform(ratio);
+            });
+
+            // ==========================================
+            // CONTROLES DO PLAYER INTEGRADO
+            // ==========================================
+            function updatePlayPauseIcons(isPlaying) {
+                if (isPlaying) {
+                    iconPlay.classList.add('hidden');
+                    iconPause.classList.remove('hidden');
+                } else {
+                    iconPlay.classList.remove('hidden');
+                    iconPause.classList.add('hidden');
+                }
+            }
+
+            playPauseBtn.addEventListener('click', () => {
+                if (audioPlayer.paused) {
+                    audioPlayer.play();
+                } else {
+                    audioPlayer.pause();
+                }
+            });
+
+            audioPlayer.addEventListener('play', () => updatePlayPauseIcons(true));
+            audioPlayer.addEventListener('pause', () => updatePlayPauseIcons(false));
+            audioPlayer.addEventListener('ended', () => {
+                updatePlayPauseIcons(false);
+                seekSlider.value = 0;
+                drawWaveform(0);
+            });
+
+            audioPlayer.addEventListener('loadedmetadata', () => {
+                if (isFinite(audioPlayer.duration)) {
+                    totalTimeEl.textContent = formatTime(audioPlayer.duration);
+                }
+            });
+
+            audioPlayer.addEventListener('timeupdate', () => {
+                if (!audioPlayer.duration) return;
+                const ratio = audioPlayer.currentTime / audioPlayer.duration;
+                seekSlider.value = ratio * 100;
+                currentTimeEl.textContent = formatTime(audioPlayer.currentTime);
+                drawWaveform(ratio);
+            });
+
+            seekSlider.addEventListener('input', () => {
+                if (!audioPlayer.duration) return;
+                const ratio = seekSlider.value / 100;
+                audioPlayer.currentTime = ratio * audioPlayer.duration;
+                drawWaveform(ratio);
+            });
+
+            volumeSlider.addEventListener('input', () => {
+                audioPlayer.volume = volumeSlider.value;
+                audioPlayer.muted = (audioPlayer.volume === 0);
+                updateMuteIcon();
+            });
+
+            muteBtn.addEventListener('click', () => {
+                audioPlayer.muted = !audioPlayer.muted;
+                updateMuteIcon();
+            });
+
+            function updateMuteIcon() {
+                if (audioPlayer.muted || audioPlayer.volume === 0) {
+                    iconVolHigh.classList.add('hidden');
+                    iconVolMute.classList.remove('hidden');
+                } else {
+                    iconVolHigh.classList.remove('hidden');
+                    iconVolMute.classList.add('hidden');
+                }
+            }
+
+            // ==========================================
+            // REINICIAR / CONVERTER OUTRO VÍDEO
+            // ==========================================
+            function resetApp() {
+                audioPlayer.pause();
+                if (currentMp3Url) {
+                    URL.revokeObjectURL(currentMp3Url);
+                    currentMp3Url = null;
+                }
+                selectedFile = null;
+                fileInput.value = '';
+                waveformPeaks = [];
+                showSection('upload');
+            }
+
+            resetBtn.addEventListener('click', resetApp);
+            errorRetryBtn.addEventListener('click', resetApp);
+        });
+    </script>
 </body>
 </html>
+```
